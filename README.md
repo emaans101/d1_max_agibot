@@ -1,49 +1,189 @@
-# AGIBOT D1 Max simulation (ROS 2 Humble, Docker)
+# AGIBOT D1 Max: simulation, SLAM and autonomous navigation
 
-Simulate, drive, map and navigate the AGIBOT D1 Max robot in Gazebo Fortress. Everything runs in
-a Docker container with Ubuntu 22.04 and ROS 2 Humble, so the ROS version on the laptop is not touched.
+Simulate the AGIBOT D1 Max robot in Gazebo, drive and pose it from the keyboard, map a world with
+SLAM, and send it to goals with Nav2. Everything runs in Docker with Ubuntu 22.04, ROS 2 Humble and
+Gazebo Fortress, so you do not need ROS on your computer.
 
 ![Map of the simulated world, made with SLAM](docs/room_map.png)
 
-## Install
+## What you need
 
-    sudo apt install -y docker.io docker-buildx unzip x11-xserver-utils
-    sudo usermod -aG docker $USER      # then restart the laptop
+- A computer with Ubuntu and a desktop (used on Ubuntu 24.04 with Intel graphics)
+- About 10 GB of free disk space and an internet connection for the setup
 
-In this folder:
+## 1. Install Docker (once)
 
-    ./d1.sh setup      # builds the image, downloads AGIBOT's robot model, builds the package
-    ./d1.sh check      # tests the screen and graphics
+```bash
+sudo apt update
+sudo apt install -y git docker.io docker-buildx x11-xserver-utils
+sudo usermod -aG docker $USER
+```
 
-`./d1.sh` opens a Humble terminal. Open one for each command below. `./d1.sh stop` stops everything.
-This folder appears as `/ws` inside Docker.
+**Restart the computer** so the Docker permission takes effect.
 
-## Use
+## 2. Download and set up (once)
 
-| Task | Command in a Humble terminal |
+```bash
+git clone https://github.com/emaans101/d1_max_agibot.git
+cd d1_max_agibot
+./d1.sh setup
+./d1.sh check
+```
+
+`setup` downloads several GB. It builds the Docker image, downloads AGIBOT's robot model and builds
+the code. `check` should print `Screen: OK`. If the renderer is `llvmpipe`, everything runs without
+the graphics card, so it is slow.
+
+## 3. Open a Humble terminal
+
+Every `ros2` command below runs inside Docker. **For each terminal**, open a new terminal window, go
+to the `d1_max_agibot` folder and run:
+
+```bash
+./d1.sh
+```
+
+The prompt changes to `robot@...:/ws$`. Press Ctrl+C to stop a command, and type `exit` to leave.
+
+## 4. See the robot in RViz
+
+```bash
+ros2 launch d1_max_sim display.launch.py
+```
+
+The window can stay empty for a while the first time. Press Ctrl+C before the next section.
+
+## 5. Start the simulation
+
+Empty world:
+
+```bash
+ros2 launch d1_max_sim sim.launch.py world:=blank
+```
+
+Two rooms with obstacles (press Ctrl+C first if the empty world is running):
+
+```bash
+ros2 launch d1_max_sim sim.launch.py world:=room
+```
+
+Options: `meshes:=true` shows the detailed robot (slower), `gui:=false` hides Gazebo, `rviz:=false`
+hides RViz.
+
+## 6. Drive and pose the robot
+
+Keep the simulation running. In a second Humble terminal:
+
+```bash
+ros2 run d1_max_sim teleop_key.py
+```
+
+| Keys | Action |
 | --- | --- |
-| Model in RViz | `ros2 launch d1_max_sim display.launch.py` |
-| Blank world | `ros2 launch d1_max_sim sim.launch.py world:=blank` |
-| World with obstacles | `ros2 launch d1_max_sim sim.launch.py world:=room` |
-| Keyboard control | `ros2 run d1_max_sim teleop_key.py` |
-| SLAM (start the world with `view:=map`) | `ros2 launch d1_max_sim slam.launch.py` |
-| Save the map | `ros2 run nav2_map_server map_saver_cli -f /ws/maps/room` |
-| Navigation (stop SLAM first) | `ros2 launch d1_max_sim nav.launch.py map:=/ws/maps/room.yaml` |
+| `w` `s` | Forward, back (hold the key) |
+| `a` `d` | Turn left, turn right |
+| Space | Stop |
+| `+` `-` | Faster, slower |
+| `r` `f` | Body higher, lower |
+| `i` `k` | Nose down, nose up |
+| `j` `l` | Lean left, lean right |
+| `1` `2` `0` | Stand, crouch, level |
 
-For navigation, click **2D Goal Pose** in RViz and choose a free spot on the map.
+The keyboard terminal must be the active window.
+
+## 7. Make a map with SLAM
+
+A finished map is already in `maps/`, so you can skip to section 8. Saving a new map as `room`
+replaces it.
+
+Stop everything first, then use four Humble terminals:
+
+```bash
+# Terminal 1: simulation
+ros2 launch d1_max_sim sim.launch.py world:=room view:=map
+
+# Terminal 2: SLAM
+ros2 launch d1_max_sim slam.launch.py
+
+# Terminal 3: drive slowly through both rooms and around the obstacles
+ros2 run d1_max_sim teleop_key.py
+
+# Terminal 4: save the map when it looks complete
+ros2 run nav2_map_server map_saver_cli -f /ws/maps/room
+```
+
+The map is saved on your computer as `maps/room.pgm` and `maps/room.yaml`.
+
+## 8. Autonomous navigation with Nav2
+
+Press Ctrl+C in all the terminals from section 7. SLAM and Nav2 must not run together.
+
+```bash
+# Terminal 1: simulation
+ros2 launch d1_max_sim sim.launch.py world:=room view:=map
+
+# Terminal 2: start this once the robot is standing
+ros2 launch d1_max_sim nav.launch.py map:=/ws/maps/room.yaml
+```
+
+In RViz:
+
+1. Wait until the map appears and the red scan points lie on its walls.
+2. Click **2D Goal Pose**.
+3. Click a free spot on the map and drag to set the direction.
+
+A green path appears and the robot drives to the goal.
+
+## 9. Stop everything
+
+On your computer, in the `d1_max_agibot` folder:
+
+```bash
+./d1.sh stop
+```
+
+Your maps and code are kept.
+
+## If something goes wrong
+
+| Problem | Fix |
+| --- | --- |
+| `permission denied` for the Docker socket | Restart the computer after section 1 |
+| `groups: cannot find name for group ID ...` | Harmless, ignore it |
+| `Screen: NOT reachable` | Use a terminal on the computer's own desktop, not SSH, then run `./d1.sh stop` and `./d1.sh check` |
+| `ros2: command not found` | You are outside Docker. Run `./d1.sh` first |
+| `Package 'd1_max_sim' not found` | Run `./d1.sh setup` again, then open a new Humble terminal |
+| The scan does not line up with the map | Click **2D Pose Estimate** in RViz and mark where the robot really is |
+
+## Topics
+
+| Topic | What it is |
+| --- | --- |
+| `/cmd_vel` | Drive command (`Twist`) |
+| `/body_pose` | Body roll, pitch and height (`Vector3`) |
+| `/front_lidar`, `/rear_lidar` | LiDAR point clouds |
+| `/scan` | Both LiDARs merged into one flat scan |
+| `/imu_driver/imu_central` | IMU |
+| `/front_camera` | Camera image |
 
 ## Folders
 
-- `Dockerfile`, `d1.sh`: the Docker setup
-- `src/d1_max_sim`: launch files, worlds, scripts, and SLAM and Nav2 settings
-- `maps`: saved maps
+| Path | Contents |
+| --- | --- |
+| `Dockerfile`, `d1.sh` | Docker setup |
+| `src/d1_max_sim/launch` | Launch files |
+| `src/d1_max_sim/scripts` | Keyboard control, leg poses, LiDAR merging, robot model conversion |
+| `src/d1_max_sim/config` | SLAM and Nav2 settings |
+| `src/d1_max_sim/worlds` | Gazebo worlds |
+| `maps` | Saved maps |
 
 ## Limits
 
-- The simulated robot rolls on its wheels. It does not walk or move sideways.
-- Odometry comes from the simulator and is exact.
-- The `./d1.sh robot` connection has not been tested with a real D1 Max. The real robot is driven
-  through AGIBOT's SDK, and a bridge from `/cmd_vel` is not included.
+- This is a simulation. The robot rolls on its wheels and does not walk, climb or move sideways.
+- Its position data comes from the simulator and is exact. A real robot's position will drift.
+- It has not been used with a real D1 Max. `./d1.sh robot` opens a terminal set up for the robot's
+  network, but that connection is untested. The real robot is driven through AGIBOT's SDK, and a
+  bridge from `/cmd_vel` is not included.
 
-The robot model comes from [AGIBOT's repository](https://github.com/AgibotTech/Agibot_D1_Max) and is not
-included here.
+The robot model comes from [AGIBOT's repository](https://github.com/AgibotTech/Agibot_D1_Max).
+`./d1.sh setup` downloads it, and it is not included here.
