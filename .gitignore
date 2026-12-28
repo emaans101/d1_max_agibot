@@ -1,0 +1,7 @@
+# colcon output
+build/
+install/
+log/
+__pycache__/
+# AGIBOT's robot model, downloaded by ./d1.sh setup
+src/max_description/

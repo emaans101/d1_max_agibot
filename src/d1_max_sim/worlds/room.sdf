@@ -1,0 +1,39 @@
+<?xml version="1.0"?>
+<sdf version="1.8"><world name="d1_world">
+  <physics name="1ms" type="ignored"><max_step_size>0.001</max_step_size><real_time_factor>1.0</real_time_factor></physics>
+  <plugin filename="ignition-gazebo-physics-system" name="ignition::gazebo::systems::Physics"/>
+  <plugin filename="ignition-gazebo-user-commands-system" name="ignition::gazebo::systems::UserCommands"/>
+  <plugin filename="ignition-gazebo-scene-broadcaster-system" name="ignition::gazebo::systems::SceneBroadcaster"/>
+  <plugin filename="ignition-gazebo-sensors-system" name="ignition::gazebo::systems::Sensors"><render_engine>ogre2</render_engine></plugin>
+  <plugin filename="ignition-gazebo-imu-system" name="ignition::gazebo::systems::Imu"/>
+  <light type="directional" name="sun"><cast_shadows>false</cast_shadows><pose>0 0 10 0 0 0</pose>
+    <diffuse>0.9 0.9 0.9 1</diffuse><direction>-0.4 0.2 -0.9</direction></light>
+  <model name="floor"><static>true</static><link name="link">
+    <collision name="c"><geometry><plane><normal>0 0 1</normal><size>60 60</size></plane></geometry></collision>
+    <visual name="v"><geometry><plane><normal>0 0 1</normal><size>60 60</size></plane></geometry>
+    <material><ambient>.6 .6 .6 1</ambient><diffuse>.6 .6 .6 1</diffuse></material></visual></link></model>
+  <model name="wall_n"><static>true</static><pose>0 4 0.6 0 0 0</pose><link name="link">
+    <collision name="c"><geometry><box><size>12 0.15 1.2</size></box></geometry></collision><visual name="v"><geometry><box><size>12 0.15 1.2</size></box></geometry><material><ambient>.85 .85 .8 1</ambient><diffuse>.85 .85 .8 1</diffuse></material></visual></link></model>
+  <model name="wall_s"><static>true</static><pose>0 -4 0.6 0 0 0</pose><link name="link">
+    <collision name="c"><geometry><box><size>12 0.15 1.2</size></box></geometry></collision><visual name="v"><geometry><box><size>12 0.15 1.2</size></box></geometry><material><ambient>.85 .85 .8 1</ambient><diffuse>.85 .85 .8 1</diffuse></material></visual></link></model>
+  <model name="wall_e"><static>true</static><pose>6 0 0.6 0 0 0</pose><link name="link">
+    <collision name="c"><geometry><box><size>0.15 8 1.2</size></box></geometry></collision><visual name="v"><geometry><box><size>0.15 8 1.2</size></box></geometry><material><ambient>.85 .85 .8 1</ambient><diffuse>.85 .85 .8 1</diffuse></material></visual></link></model>
+  <model name="wall_w"><static>true</static><pose>-6 0 0.6 0 0 0</pose><link name="link">
+    <collision name="c"><geometry><box><size>0.15 8 1.2</size></box></geometry></collision><visual name="v"><geometry><box><size>0.15 8 1.2</size></box></geometry><material><ambient>.85 .85 .8 1</ambient><diffuse>.85 .85 .8 1</diffuse></material></visual></link></model>
+  <model name="divider_top"><static>true</static><pose>2 2.6 0.6 0 0 0</pose><link name="link">
+    <collision name="c"><geometry><box><size>0.15 2.8 1.2</size></box></geometry></collision><visual name="v"><geometry><box><size>0.15 2.8 1.2</size></box></geometry><material><ambient>.85 .85 .8 1</ambient><diffuse>.85 .85 .8 1</diffuse></material></visual></link></model>
+  <model name="divider_bottom"><static>true</static><pose>2 -2.2 0.6 0 0 0</pose><link name="link">
+    <collision name="c"><geometry><box><size>0.15 3.6 1.2</size></box></geometry></collision><visual name="v"><geometry><box><size>0.15 3.6 1.2</size></box></geometry><material><ambient>.85 .85 .8 1</ambient><diffuse>.85 .85 .8 1</diffuse></material></visual></link></model>
+  <model name="table"><static>true</static><pose>-3 2 0.4 0 0 0</pose><link name="link">
+    <collision name="c"><geometry><box><size>1.2 0.8 0.8</size></box></geometry></collision><visual name="v"><geometry><box><size>1.2 0.8 0.8</size></box></geometry><material><ambient>.75 .55 .4 1</ambient><diffuse>.75 .55 .4 1</diffuse></material></visual></link></model>
+  <model name="crate_1"><static>true</static><pose>-1 -2.2 0.45 0 0 0.5</pose><link name="link">
+    <collision name="c"><geometry><box><size>0.7 0.7 0.9</size></box></geometry></collision><visual name="v"><geometry><box><size>0.7 0.7 0.9</size></box></geometry><material><ambient>.75 .55 .4 1</ambient><diffuse>.75 .55 .4 1</diffuse></material></visual></link></model>
+  <model name="crate_2"><static>true</static><pose>4.6 2.6 0.5 0 0 0</pose><link name="link">
+    <collision name="c"><geometry><box><size>0.9 0.6 1.0</size></box></geometry></collision><visual name="v"><geometry><box><size>0.9 0.6 1.0</size></box></geometry><material><ambient>.75 .55 .4 1</ambient><diffuse>.75 .55 .4 1</diffuse></material></visual></link></model>
+  <model name="shelf"><static>true</static><pose>4 -3.5 0.6 0 0 0</pose><link name="link">
+    <collision name="c"><geometry><box><size>1.8 0.4 1.2</size></box></geometry></collision><visual name="v"><geometry><box><size>1.8 0.4 1.2</size></box></geometry><material><ambient>.75 .55 .4 1</ambient><diffuse>.75 .55 .4 1</diffuse></material></visual></link></model>
+  <model name="pillar_1"><static>true</static><pose>-3.8 -1.6 0.6 0 0 0</pose><link name="link">
+    <collision name="c"><geometry><cylinder><radius>0.25</radius><length>1.2</length></cylinder></geometry></collision><visual name="v"><geometry><cylinder><radius>0.25</radius><length>1.2</length></cylinder></geometry><material><ambient>.3 .5 .7 1</ambient><diffuse>.3 .5 .7 1</diffuse></material></visual></link></model>
+  <model name="pillar_2"><static>true</static><pose>4.2 -0.9 0.6 0 0 0</pose><link name="link">
+    <collision name="c"><geometry><cylinder><radius>0.2</radius><length>1.2</length></cylinder></geometry></collision><visual name="v"><geometry><cylinder><radius>0.2</radius><length>1.2</length></cylinder></geometry><material><ambient>.3 .5 .7 1</ambient><diffuse>.3 .5 .7 1</diffuse></material></visual></link></model>
+</world></sdf>
