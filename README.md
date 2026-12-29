@@ -1,10 +1,15 @@
 # AGIBOT D1 Max: simulation, SLAM and autonomous navigation
 
 Simulate the AGIBOT D1 Max robot in Gazebo, drive and pose it from the keyboard, map a world with
-SLAM, and send it to goals with Nav2. Everything runs in Docker with Ubuntu 22.04, ROS 2 Humble and
+SLAM, and send it to goals with Nav2. In a simulated lab it can also patrol named places and avoid
+people and chairs that are not on the map. Programs for the real robot are included, but untested on it. Everything runs in Docker with Ubuntu 22.04, ROS 2 Humble and
 Gazebo Fortress, so you do not need ROS on your computer.
 
-![Map of the simulated world, made with SLAM](docs/room_map.png)
+![The simulated lab in Gazebo](docs/lab_world.png)
+
+**Already set up?** Jump to [the simulation](#5-start-the-simulation),
+[mapping](#7-make-a-map-with-slam), [navigation](#8-autonomous-navigation-with-nav2),
+[patrol](#9-named-places-patrol-and-surprises) or [the real robot](#10-real-robot).
 
 ## What you need
 
@@ -102,7 +107,7 @@ The keyboard terminal must be the active window.
 
 ## 7. Make a map with SLAM
 
-A finished map is already in `maps/`, so you can skip to section 8. Saving a new map as `room`
+Finished maps are already in `maps/`, so you can skip to section 8. Saving a new map as `room`
 replaces it.
 
 Stop everything first, then use four Humble terminals:
@@ -120,6 +125,8 @@ ros2 run d1_max_sim teleop_key.py
 # Terminal 4: save the map when it looks complete
 ros2 run nav2_map_server map_saver_cli -f /ws/maps/room
 ```
+
+![Map of the room world, made with SLAM](docs/room_map.png)
 
 The map is saved on your computer as `maps/room.pgm` and `maps/room.yaml`.
 
@@ -146,11 +153,14 @@ In RViz:
 2. Click **2D Goal Pose**.
 3. Click a free spot on the map and drag to set the direction.
 
-A green path appears and the robot drives to the goal.
+A green path appears and the robot drives to the goal, at up to 0.8 m/s. To change the speed, edit
+`desired_linear_vel` and the first number of `max_velocity` in `src/d1_max_sim/config/nav2.yaml`,
+then start `nav.launch.py` again.
 
-## Named places, patrol and surprises (simulation)
+## 9. Named places, patrol and surprises
 
-With the lab simulation and navigation running, use these in a normal terminal, in this folder:
+These work in the simulated lab. Start the simulation and navigation from section 8 with the lab world
+and map. Then use a normal terminal (not a Humble one) in the `d1_max_agibot` folder:
 
 ```bash
 ./d1.sh go --list                                 # show the places
@@ -166,7 +176,7 @@ With the lab simulation and navigation running, use these in a normal terminal, 
 The places are in `places/lab_sim.yaml` and fit a map that was started with the robot at its starting
 point. Keep places at least 1 m away from furniture, so that the robot has room to turn.
 
-## Real robot
+## 10. Real robot
 
 **Not tested on a real D1 Max yet**, only against a simulated one that answers through AGIBOT's SDK.
 Have a second person at the robot's red button, and do these in order:
@@ -181,9 +191,10 @@ Have a second person at the robot's red button, and do these in order:
 | `./d1.sh lab ros2 launch d1_max_real drive.launch.py` | Lets `lab_teleop.py` drive, at most 0.3 m/s | **Yes** |
 | `./d1.sh lab ros2 launch d1_max_real navigate.launch.py map:=/ws/maps/lab.yaml drive:=true` | Drives to goals | **Yes** |
 
-Robot software 0.1.0 to 0.2.4 needs `sdk:=0.1.1` at the end of the launch commands.
+Robot software 0.1.0 to 0.2.4 needs `sdk:=0.1.1` at the end of the launch commands. This older version
+is the least tested.
 
-## 9. Stop everything
+## 11. Stop everything
 
 On your computer, in the `d1_max_agibot` folder:
 
@@ -202,6 +213,9 @@ Your maps and code are kept.
 | `Screen: NOT reachable` | Use a terminal on the computer's own desktop, not SSH, then run `./d1.sh stop` and `./d1.sh check` |
 | `ros2: command not found` | You are outside Docker. Run `./d1.sh` first |
 | `Package 'd1_max_sim' not found` | Run `./d1.sh setup` again, then open a new Humble terminal |
+| `Failed to change state for node` | An old navigation is still running. Run `./d1.sh stop`, then start again |
+| `go` or `patrol` says that navigation is not running | Start `nav.launch.py` and wait until it says `Managed nodes are active` twice |
+| Everything moves in slow motion | Add `gui:=false` to `sim.launch.py` and watch in RViz |
 | The scan does not line up with the map | Click **2D Pose Estimate** in RViz and mark where the robot really is |
 
 ## Topics
@@ -221,11 +235,13 @@ Your maps and code are kept.
 | --- | --- |
 | `Dockerfile`, `d1.sh` | Docker setup |
 | `src/d1_max_sim/launch` | Launch files |
-| `src/d1_max_sim/scripts` | Keyboard control, leg poses, LiDAR merging, robot model conversion |
+| `src/d1_max_sim/scripts` | Keyboard control, places, patrol, surprises, leg poses, LiDAR merging, model conversion |
 | `src/d1_max_sim/config` | SLAM and Nav2 settings |
 | `src/d1_max_sim/worlds` | Gazebo worlds |
 | `src/d1_max_real` | Programs for the real robot |
 | `dog` | The program that runs on the robot's own computer |
+| `robot_check.py` | Lists the real robot's sensors |
+| `docs` | Pictures |
 | `maps` | Saved maps |
 | `places` | Named places for `./d1.sh go` and `./d1.sh patrol` |
 
