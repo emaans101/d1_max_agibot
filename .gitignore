@@ -5,3 +5,6 @@ log/
 __pycache__/
 # AGIBOT's robot model, downloaded by ./d1.sh setup
 src/max_description/
+# AGIBOT's SDK, also downloaded by ./d1.sh setup
+sdk/
+robot_report.txt

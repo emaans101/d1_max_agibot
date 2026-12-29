@@ -67,6 +67,15 @@ Two rooms with obstacles (press Ctrl+C first if the empty world is running):
 ros2 launch d1_max_sim sim.launch.py world:=room
 ```
 
+A lab with a big ring of tables, chairs, desks and a bench:
+
+```bash
+ros2 launch d1_max_sim sim.launch.py world:=lab
+```
+
+The lab's sizes are estimates. To change them, edit the numbers at the top of
+`src/d1_max_sim/scripts/make_lab_world.py`, then run that file with `python3` outside Docker.
+
 Options: `meshes:=true` shows the detailed robot (slower), `gui:=false` hides Gazebo, `rviz:=false`
 hides RViz.
 
@@ -114,6 +123,9 @@ ros2 run nav2_map_server map_saver_cli -f /ws/maps/room
 
 The map is saved on your computer as `maps/room.pgm` and `maps/room.yaml`.
 
+For the lab, use `world:=lab` in terminal 1 and `-f /ws/maps/lab_sim` in terminal 4. Drive once around
+the ring of tables and once into the middle, about 1 m away from the chairs.
+
 ## 8. Autonomous navigation with Nav2
 
 Press Ctrl+C in all the terminals from section 7. SLAM and Nav2 must not run together.
@@ -126,6 +138,8 @@ ros2 launch d1_max_sim sim.launch.py world:=room view:=map
 ros2 launch d1_max_sim nav.launch.py map:=/ws/maps/room.yaml
 ```
 
+For the lab, use `world:=lab` and `map:=/ws/maps/lab_sim.yaml`.
+
 In RViz:
 
 1. Wait until the map appears and the red scan points lie on its walls.
@@ -133,6 +147,41 @@ In RViz:
 3. Click a free spot on the map and drag to set the direction.
 
 A green path appears and the robot drives to the goal.
+
+## Named places, patrol and surprises (simulation)
+
+With the lab simulation and navigation running, use these in a normal terminal, in this folder:
+
+```bash
+./d1.sh go --list                                 # show the places
+./d1.sh go desks                                  # drive to one place
+./d1.sh patrol screen bench desks middle printer start   # again and again, Ctrl+C stops
+./d1.sh go --save sofa                            # name the place where the robot is now
+./d1.sh surprise person                           # someone walks across the floor, Ctrl+C removes them
+./d1.sh surprise chair 2 0.1                      # a chair that is not on the map
+./d1.sh surprise box 2 0.1
+./d1.sh surprise clear                            # remove them all
+```
+
+The places are in `places/lab_sim.yaml` and fit a map that was started with the robot at its starting
+point. Keep places at least 1 m away from furniture, so that the robot has room to turn.
+
+## Real robot
+
+**Not tested on a real D1 Max yet**, only against a simulated one that answers through AGIBOT's SDK.
+Have a second person at the robot's red button, and do these in order:
+
+| Command | What it does | Can it move the robot? |
+| --- | --- | --- |
+| `./d1.sh robot python3 robot_check.py` | Lists the sensors and their speed | No |
+| `./d1.sh link` | Joins the laptop to the robot, leave it running | No |
+| `python3 dog_scan.py` (on the robot, from `dog/`) | Turns both LiDARs into one small scan | No |
+| `./d1.sh lab ros2 launch d1_max_real position.launch.py` | Shows position and scan | No |
+| `./d1.sh lab ros2 launch d1_max_real map_lab.launch.py` | Makes a map while you drive with the remote | No |
+| `./d1.sh lab ros2 launch d1_max_real drive.launch.py` | Lets `lab_teleop.py` drive, at most 0.3 m/s | **Yes** |
+| `./d1.sh lab ros2 launch d1_max_real navigate.launch.py map:=/ws/maps/lab.yaml drive:=true` | Drives to goals | **Yes** |
+
+Robot software 0.1.0 to 0.2.4 needs `sdk:=0.1.1` at the end of the launch commands.
 
 ## 9. Stop everything
 
@@ -175,15 +224,16 @@ Your maps and code are kept.
 | `src/d1_max_sim/scripts` | Keyboard control, leg poses, LiDAR merging, robot model conversion |
 | `src/d1_max_sim/config` | SLAM and Nav2 settings |
 | `src/d1_max_sim/worlds` | Gazebo worlds |
+| `src/d1_max_real` | Programs for the real robot |
+| `dog` | The program that runs on the robot's own computer |
 | `maps` | Saved maps |
+| `places` | Named places for `./d1.sh go` and `./d1.sh patrol` |
 
 ## Limits
 
 - This is a simulation. The robot rolls on its wheels and does not walk, climb or move sideways.
 - Its position data comes from the simulator and is exact. A real robot's position will drift.
-- It has not been used with a real D1 Max. `./d1.sh robot` opens a terminal set up for the robot's
-  network, but that connection is untested. The real robot is driven through AGIBOT's SDK, and a
-  bridge from `/cmd_vel` is not included.
+- The programs for the real robot have not been used with a real D1 Max yet.
 
 The robot model comes from [AGIBOT's repository](https://github.com/AgibotTech/Agibot_D1_Max).
-`./d1.sh setup` downloads it, and it is not included here.
+`./d1.sh setup` downloads it and AGIBOT's SDK. They are not included here.

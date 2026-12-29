@@ -4,13 +4,19 @@
 #   ./d1.sh         open a Humble terminal (run it again for each extra terminal)
 #   ./d1.sh run CMD open nothing, just run one command in Humble
 #   ./d1.sh check   test the screen and graphics connection
-#   ./d1.sh robot   open a terminal set up for the real robot's network
+#   ./d1.sh go PLACE         simulation: drive to a named place (go --help shows more)
+#   ./d1.sh patrol PLACES    simulation: visit places again and again, Ctrl+C stops
+#   ./d1.sh surprise THING   simulation: add a chair, box or walking person
+#   ./d1.sh robot   open a terminal on the real robot's own ROS network (to look at its sensors)
+#   ./d1.sh link    connect this laptop to the real robot; leave it running
+#   ./d1.sh lab     open a terminal for mapping and navigating with the real robot
 #   ./d1.sh stop    stop everything (files in this folder are kept)
 set -euo pipefail
 HERE="$(dirname "$(readlink -f "$0")")"
 IMAGE=d1-humble
 NAME=d1-humble
 MODEL_REPO=https://github.com/AgibotTech/Agibot_D1_Max.git
+ROBOT_IP=192.168.168.100      # the robot's navigation computer
 
 [ "$(id -u)" -ne 0 ] || { echo "Run this without sudo."; exit 1; }
 
@@ -40,6 +46,9 @@ enter() {   # enter [-e VAR=value ...] -- command
   docker exec "${opts[@]}" "$NAME" "$@"
 }
 
+# Real robot: its own programs use domain 24. Ours use 25, so the two cannot mix.
+ROBOT=(-e ROS_DOMAIN_ID=24 -e RMW_IMPLEMENTATION=rmw_zenoh_cpp)
+LAB=(-e ROS_DOMAIN_ID=25 -e RMW_IMPLEMENTATION=rmw_zenoh_cpp)
 # Simulation: own ROS domain, this laptop only, so it can never reach a real robot.
 SIM=(-e ROS_DOMAIN_ID=42 -e ROS_LOCALHOST_ONLY=1)
 
@@ -55,18 +64,42 @@ case "${1:-shell}" in
         rm -rf /tmp/agibot/urdf/max_description/{build,install,log}
         cp -r /tmp/agibot/urdf/max_description src/ && rm -rf /tmp/agibot
       fi
+      # AGIBOT's SDK, one per robot software version. Fixed commits, so nothing changes unnoticed.
+      get_sdk() {
+        [ ! -d sdk/\$1 ] || return 0
+        rm -rf /tmp/sdk && git clone -q --filter=blob:none --no-checkout $MODEL_REPO /tmp/sdk
+        dir=\"ubuntu22.04(x86_64_arm64)/RobotSDK-\$1\"
+        git -C /tmp/sdk checkout -q \$2 -- \"\$dir/include\" \"\$dir/lib\"
+        mkdir -p sdk && cp -r \"/tmp/sdk/\$dir\" sdk/\$1 && rm -rf /tmp/sdk
+      }
+      get_sdk 0.2.1 6238ff1e2b96081142fe721dc883518f074cce92
+      get_sdk 0.1.1 73947555352020f60648efa0c33ed0e5fa22f8f7
       source /opt/ros/humble/setup.bash
       colcon build --symlink-install --cmake-args -DBUILD_TESTING=OFF"
     echo "Ready. Open a Humble terminal with: ./d1.sh" ;;
   shell) start; enter "${SIM[@]}" -- bash ;;
   run)   shift; start; enter "${SIM[@]}" -- bash -ic 'exec "$@"' _ "$@" ;;
+  go|patrol|surprise)
+    what=$1; shift; start
+    case $what in patrol) set -- go.py --patrol "$@" ;; *) set -- "$what.py" "$@" ;; esac
+    enter "${SIM[@]}" -- bash -ic 'exec ros2 run d1_max_sim "$@"' _ "$@" ;;
   check)
     start
     enter -- bash -c 'xdpyinfo >/dev/null 2>&1 && echo "Screen: OK" || echo "Screen: NOT reachable"
       glxinfo -B 2>/dev/null | grep -E "OpenGL renderer|Accelerated" || echo "Graphics: no OpenGL"' ;;
   robot)
+    shift; start
+    if [ $# -gt 0 ]; then enter "${ROBOT[@]}" -- bash -ic 'exec "$@"' _ "$@"
+    else enter "${ROBOT[@]}" -- bash; fi ;;
+  link)
     start
-    enter -e ROS_DOMAIN_ID=24 -e RMW_IMPLEMENTATION=rmw_zenoh_cpp -- bash ;;
+    echo "Connecting to $ROBOT_IP. Leave this terminal open. Ctrl+C disconnects."
+    enter "${LAB[@]}" -e "ZENOH_CONFIG_OVERRIDE=connect/endpoints=[\"tcp/$ROBOT_IP:7447\"];listen/endpoints=[\"tcp/0.0.0.0:7447\"]" \
+      -- bash -ic 'exec ros2 run rmw_zenoh_cpp rmw_zenohd' ;;
+  lab)
+    shift; start
+    if [ $# -gt 0 ]; then enter "${LAB[@]}" -- bash -ic 'exec "$@"' _ "$@"
+    else enter "${LAB[@]}" -- bash; fi ;;
   stop) docker rm -f "$NAME" >/dev/null 2>&1 || true; echo "Stopped." ;;
-  *) sed -n '2,9p' "$0"; exit 1 ;;
+  *) sed -n '2,14p' "$0"; exit 1 ;;
 esac

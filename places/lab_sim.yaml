@@ -1,0 +1,9 @@
+# Named places on the map: x and y in metres, then the direction the robot faces in degrees.
+# 0 = the direction it faced when mapping started, 90 = left of that.
+# Add one: drive the robot there, then  ./d1.sh go --save NAME
+start: [0.0, 0.0, 0]
+screen: [-0.6, -1.0, -90]
+bench: [-4.0, 0.3, 180]
+desks: [0.4, 5.2, 90]
+middle: [0.0, 4.3, -90]
+printer: [4.8, 5.1, 45]
